@@ -1,2 +1,4 @@
 bin/
 obj/
+AgentPipelines.CodeIndexer/appsettings.Development.json
+AgentPipelines.CodeIndexer/appsettings.json

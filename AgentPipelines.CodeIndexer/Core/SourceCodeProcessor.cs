@@ -253,7 +253,9 @@ public sealed class SourceCodeProcessor(
         }
 
         // Run orphan cleanup only after scan completion to avoid accidental deletions.
-        await CleanupOrphanedFilesAsync(files, newState, chunkIndex, cancellationToken).ConfigureAwait(false);
+        // IMPORTANT: scopeRootPath restricts orphan detection to the current source only,
+        // preventing files from other sources (e.g., Frontend) from being misidentified as orphans.
+        await CleanupOrphanedFilesAsync(files, newState, chunkIndex, source.Path, cancellationToken).ConfigureAwait(false);
 
         // Phase 2: Process chunks in batches with resilience and rate limiting
         BatchProcessingResult batchResult = await ProcessChunksInBatchesAsync(
@@ -769,18 +771,34 @@ public sealed class SourceCodeProcessor(
 
     /// <summary>
     /// Remove arquivos orfãos (que não existem mais no sistema de arquivos) do vector store e do estado.
+    /// O parâmetro <paramref name="scopeRootPath"/> restringe a detecção de órfãos à fonte atual,
+    /// evitando que arquivos de outras fontes (ex: Frontend) sejam removidos indevidamente.
     /// </summary>
     private async Task CleanupOrphanedFilesAsync(
         IEnumerable<string> currentFiles,
         Dictionary<string, string> currentState,
         Dictionary<string, List<Guid>> chunkIndex,
+        string scopeRootPath,
         CancellationToken cancellationToken)
     {
         HashSet<string> currentFileSet = new(currentFiles, StringComparer.OrdinalIgnoreCase);
+        string normalizedScopeRoot = Path.GetFullPath(scopeRootPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         List<string> orphanedFiles = [];
 
         foreach (string storedFilePath in currentState.Keys)
         {
+            // Only consider files that belong to the current source scope.
+            // Files from other sources (different root paths) must not be touched.
+            string normalizedStoredPath = Path.GetFullPath(storedFilePath);
+            bool isInScope = normalizedStoredPath.StartsWith(
+                normalizedScopeRoot + Path.DirectorySeparatorChar,
+                StringComparison.OrdinalIgnoreCase);
+
+            if (!isInScope)
+            {
+                continue;
+            }
+
             if (!currentFileSet.Contains(storedFilePath))
             {
                 orphanedFiles.Add(storedFilePath);
