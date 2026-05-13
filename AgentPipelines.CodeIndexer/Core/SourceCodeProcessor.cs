@@ -863,6 +863,7 @@ public sealed class SourceCodeProcessor(
     {
         return layerStr switch
         {
+            "Planning" => LayerEnum.Planning,
             "Backend" => LayerEnum.Backend,
             "Frontend" => LayerEnum.Frontend,
             "Database" => LayerEnum.Database,

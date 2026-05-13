@@ -25,7 +25,9 @@ public static class ServiceCollectionExtensions
         services
             .AddOptions<CodeIndexerOptions>()
             .Bind(configuration.GetSection(CodeIndexerOptions.SectionName))
-            ;
+            .Validate(opts => !string.IsNullOrWhiteSpace(opts.CollectionName), "CodeIndexer:CollectionName é obrigatório")
+            .Validate(opts => opts.ChannelCapacity > 0, "CodeIndexer:ChannelCapacity deve ser maior que 0")
+            .Validate(opts => opts.WorkerCount > 0, "CodeIndexer:WorkerCount deve ser maior que 0");
 
         services
             .AddOptions<IndexingOptions>()

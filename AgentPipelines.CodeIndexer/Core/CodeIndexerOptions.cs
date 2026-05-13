@@ -1,12 +1,30 @@
 namespace AgentPipelines.CodeIndexer.Core;
 
+/// <summary>
+/// Opções de configuração do indexador de código.
+/// Todos os valores devem ser carregados do appsettings - não há valores padrão hardcoded.
+/// </summary>
 public sealed class CodeIndexerOptions
 {
     public const string SectionName = "CodeIndexer";
 
-    public string CollectionName { get; set; } = "code-snippets";
+    /// <summary>
+    /// Nome da coleção no Qdrant onde os snippets serão armazenados.
+    /// </summary>
+    public required string CollectionName { get; set; }
 
-    public int ChannelCapacity { get; set; } = 256;
+    /// <summary>
+    /// Capacidade do canal de processamento (buffer size).
+    /// </summary>
+    public required int ChannelCapacity { get; set; }
 
-    public int WorkerCount { get; set; } = Math.Max(2, Environment.ProcessorCount / 2);
+    /// <summary>
+    /// Número de workers para processamento paralelo.
+    /// </summary>
+    public required int WorkerCount { get; set; }
+
+    /// <summary>
+    /// Diretório raiz para busca de código-fonte (pode ser sobrescrito por linha de comando).
+    /// </summary>
+    public string? SourceRoot { get; set; }
 }
